@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 """W34c: fig10-13 redraw patch (ledger-faithful)."""
 import os, json, warnings
+from pathlib import Path
 import numpy as np, pandas as pd
 warnings.filterwarnings("ignore")
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ROOT = r"D:\2026-SP"; INT = os.path.join(ROOT, "Outputs", "intermediate")
+ROOT = Path(__file__).resolve().parents[2]; INT = os.path.join(ROOT, "Outputs", "intermediate")
 OUT = os.path.join(ROOT, "Outputs", "figures", "main")
 plt.rcParams.update({
     "font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
@@ -83,7 +84,7 @@ for ax, e, le, ttl in zip(axes, ["E0", "E8"], ["E0_base58", "E8_resid_idw"],
     r2 = float(led[led.exp == le].r2_pooled.iloc[0]); rm = float(led[led.exp == le].rmse.iloc[0])
     ax.text(0.05, 0.92, f"R2 = {r2:.3f}\nRMSE = {rm:.3f} t/ha\nn = {len(obs)}",
             transform=ax.transAxes, va="top", fontsize=6.5)
-    ax.set_xlabel("Observed yield (t/ha)"); ax.set_ylabel("Predicted yield (t/ha)")
+    ax.set_xlabel("Retrieved yield (t/ha)"); ax.set_ylabel("Predicted yield (t/ha)")
 fig.tight_layout(); save(fig, "fig12_obs_pred_scatter")
 
 # ---- fig13: extrapolation spectrum (four ledger points) ----

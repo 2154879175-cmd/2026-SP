@@ -34,14 +34,14 @@ a.scatter(D.History.values[idx], D.rs_yield_tha.values[idx], s=3.2, alpha=0.35,
           color="#4477AA", edgecolors="none")
 r = np.corrcoef(D.History, D.rs_yield_tha)[0, 1]
 a.set_xlabel("Xiao et al. 2024 panel yield (optimised rotation, t/ha)")
-a.set_ylabel("ChinaWheatYield30m 2021 (actual wheat, t/ha)")
+a.set_ylabel("ChinaWheatYield30m 2021 (retrieved wheat, t/ha)")
 a.set_title("(a)  Two published products disagree (NCP, 5,652 cells)", loc="left")
 a.text(0.04, 0.93, f"Pearson r = {r:.3f}", transform=a.transAxes, va="top", fontsize=7)
 
 # (b) same environment model 'explains' both
 dual = pd.read_csv(os.path.join(INT, "w25_r3_dual_target.csv"))
 schemes = pd.read_csv(os.path.join(INT, "w25_r4_rs_schemes.csv"))
-labels = ["Panel target\n(optimised rotation)", "RS target\n(actual wheat)"]
+labels = ["Panel target\n(optimised rotation)", "RS target\n(retrieved wheat)"]
 rands = [float(dual[dual.target.str.startswith("panel")].random_cv_r2.iloc[0]),
          float(dual[dual.target.str.startswith("RS")].random_cv_r2.iloc[0])]
 chks = [0.6021, float(schemes[schemes.scheme == "checker_2x"].pooled_mean.iloc[0])]

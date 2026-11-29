@@ -3,9 +3,10 @@
 A4, Helvetica, title page -> abstract -> sections 1-11 -> figures (image +
 caption per page) -> Table S1 -> references -> declarations."""
 import re, os, glob
+from pathlib import Path
 import fitz  # PyMuPDF
 
-ROOT = r"D:\2026-SP"
+ROOT = Path(__file__).resolve().parents[2]
 SRC = os.path.join(ROOT, "Paper", "Manuscript_v5.0_fulltext.md")
 OUT = os.path.join(ROOT, "Paper", "Manuscript_v5.0_with_figures.pdf")
 FIGDIR = os.path.join(ROOT, "Outputs", "figures", "main")
@@ -42,27 +43,28 @@ def put(text, size, font, color=(0,0,0), leading=None, indent=0, space_after=6):
     text = text.replace("\u2019", "'").replace("\u201c", '"').replace("\u201d", '"')
     while text:
         rect = fitz.Rect(M + indent, y, M + W - indent*0.0, H + M)
-        leftover = cur.insert_textbox(rect, text, fontname=font, fontsize=size,
-                                      color=color, lineheight=lead/size, align=0)
+        shape = cur.new_shape()
+        leftover = shape.insert_textbox(rect, text, fontname=font, fontsize=size,
+                                        color=color, lineheight=lead/size, align=0)
         if leftover >= 0:
+            shape.commit()
             y = H + M - leftover - 4
             y += space_after
             return
-        # does not fit: put what fits by shrinking attempt -> simpler: fill page then continue
-        # fitz wrote nothing; binary-search by words
+        # Probe on uncommitted shapes so only the selected prefix is drawn.
         words = text.split(" ")
-        lo, hi = 10, len(words)
+        lo, hi = 1, len(words)
         best = None
         while lo <= hi:
             mid = (lo + hi)//2
             t = " ".join(words[:mid])
             rect2 = fitz.Rect(M + indent, y, M + W, H + M)
-            if cur.insert_textbox(rect2, t + " ", fontname=font, fontsize=size,
+            if cur.new_shape().insert_textbox(rect2, t, fontname=font, fontsize=size,
                                   color=color, lineheight=lead/size) >= 0:
                 best = mid; lo = mid + 1
             else:
                 hi = mid - 1
-        if best is None or best < 5:
+        if best is None:
             cur = new_page(); y = M; continue
         t = " ".join(words[:best])
         rect2 = fitz.Rect(M + indent, y, M + W, H + M)
@@ -113,8 +115,6 @@ while i < len(lines):
     i += 1
 
 # ---------- figures section ----------
-cur = new_page(); y = M
-put("Figures", 15, BOLD, space_after=10)
 caps = {}
 capsm = open(SRC, encoding="utf-8").read()
 for m in re.finditer(r"\*\*Fig (\d+)\*\* (.*?)(?=\n\n|\Z)", capsm.split("## Figure Captions")[1] if "## Figure Captions" in capsm else "", flags=re.S):
@@ -132,14 +132,15 @@ def fig_page(img_path, title, caption):
     pix_w = W
     pm = fitz.Pixmap(img_path) if img_path.lower().endswith((".png")) else None
     aspect = pm.height / pm.width if pm else 0.66
-    ih = min(pix_w * aspect, H * 0.62)
+    pix_w = min(pix_w, H * 0.62 / aspect)
+    ih = pix_w * aspect
     rect = fitz.Rect(M, y, M + pix_w, y + ih)
     cur.insert_image(rect, filename=img_path)
     y += ih + 10
     put(clean(caption), 9, BODY, space_after=4, leading=12.5)
 
 if os.path.exists(ga):
-    fig_page(ga, "Graphical Abstract", "One environmental model, five targets: reported skill tracks target construction, not yield; the six-step pre-mapping audit protocol below turns each trap into a checkable pre-condition.")
+    fig_page(ga, "Graphical Abstract", "Comparison of model scores by target and evaluation split, with the proposed audit checks.")
 for n in sorted(figs):
     fig_page(figs[n], f"Figure {n}. " + (caps.get(n, "").split(".")[0] if n in caps else ""), caps.get(n, os.path.basename(figs[n])))
 
