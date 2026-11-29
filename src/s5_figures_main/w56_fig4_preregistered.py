@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 """W56: Figure 4 on the pre-registered Pingdingshan set (n=6)."""
 import os
+from pathlib import Path
 import numpy as np, pandas as pd, json
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ROOT = r"D:\2026-SP"; REP = os.path.join(ROOT, "Outputs", "reports")
-OUT = os.path.join(ROOT, "ManageFiles", "Submission_package_Paper2", "figures")
+ROOT = Path(__file__).resolve().parents[2]; REP = os.path.join(ROOT, "Outputs", "reports")
+OUT = os.path.join(ROOT, "ManageFiles", "Submission_package_Paper2", "Figures")
 plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
                      "font.size": 7.5, "axes.labelsize": 8, "axes.titlesize": 8.5,
                      "xtick.labelsize": 6.8, "ytick.labelsize": 6.8, "legend.fontsize": 6.6,
@@ -69,12 +70,12 @@ for yi, (_, r) in zip(yp, d.iterrows()):
     ax.plot(r.r, yi, "o", ms=5.5, mfc=col if r.sig else "white", mec=col, mew=1.2)
 ax.axvline(0, color="black", lw=0.8); ax.axvspan(-0.3, 0.3, color="#EEEEEE", zorder=0)
 ax.set_yticks(yp); ax.set_yticklabels(d.label, fontsize=6.4)
-ax.set_xlim(-1.05, 1.05); ax.set_xlabel("Within-region rank correlation, prediction vs observed (95% bootstrap CI)")
-ax.set_title("Rank skill of the 20 fitted arms; filled = significant at 5% (permutation)", loc="left", fontweight="bold")
-ax.text(0.99, 0.985, "red: Zhoukou   green: Pingdingshan   blue: development panel", transform=ax.transAxes,
+ax.set_xlim(-1.05, 1.05); ax.set_xlabel("Pearson correlation with observed yield (95% bootstrap CI)")
+ax.set_title("Pattern agreement across the 20 model arms", loc="left", fontweight="bold")
+ax.text(0.99, 0.985, "Orange: Zhoukou   Green: Pingdingshan   Blue: development panel", transform=ax.transAxes,
         ha="right", va="top", fontsize=6, color="#444444")
 fig.tight_layout()
-fig.savefig(os.path.join(OUT, "Figure4_rank_skill_20arms.png"), bbox_inches="tight")
-fig.savefig(os.path.join(OUT, "Figure4_rank_skill_20arms.pdf"), bbox_inches="tight")
+fig.savefig(os.path.join(OUT, "Figure4_rank_forest.png"), bbox_inches="tight")
+
 d.to_csv(os.path.join(REP, "w56_figure4_data.csv"), index=False, encoding="utf-8-sig")
 print(d[["label", "n", "r", "lo", "hi", "sig"]].round(3).to_string(index=False))
