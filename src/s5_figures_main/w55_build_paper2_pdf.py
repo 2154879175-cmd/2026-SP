@@ -2,16 +2,25 @@
 """W55: clean Agronomy-format PDF builder for Paper 2 (single column, A4,
 Times-style body, figures embedded at first citation, captions below)."""
 import os, re, glob
-import fitz
+from pathlib import Path
 
-ROOT = r"D:\2026-SP"
-SRC = os.path.join(ROOT, "Paper", "Manuscript_v1.0_Prediction_Level_and_Pattern.md")
-OUT = os.path.join(ROOT, "Paper", "Manuscript_v1.0_Prediction_Agronomy_format_v2.pdf")
-FIGDIR = os.path.join(ROOT, "ManageFiles", "Submission_package_Paper2", "figures")
+import pymupdf as fitz
+
+PACKAGE = Path(__file__).resolve().parents[2] / "ManageFiles" / "Submission_package_Paper2"
+SRC = PACKAGE / "Manuscript_source.md"
+OUT = PACKAGE / "Manuscript_Agronomy_format.pdf"
+FIGDIR = PACKAGE / "Figures"
 
 A4 = (595, 842); ML = MR = 54; MT, MB = 58, 64
 W = A4[0] - ML - MR; H = A4[1] - MT - MB
-BODY, BOLD, ITAL = "tiro", "tibo", "tiit"
+BODY, BOLD, ITAL = "DraftRoman", "DraftBold", "DraftItalic"
+FONTS = {name: fitz.Font(base) for name, base in
+         ((BODY, "tiro"), (BOLD, "tibo"), (ITAL, "tiit"))}
+
+
+def text_width(text, font, size):
+    return FONTS[font].text_length(text, fontsize=size)
+
 SUB = {"\u2014": "-", "\u2013": "-", "\u2248": "~", "\u2192": "->", "\u2264": "<=", "\u2265": ">=",
        "\u2212": "-", "\u00b0": " deg", "\u03c1": "rho", "\u0394": "Delta"}
 
@@ -30,6 +39,8 @@ ALIGN_J = 3
 def new_page():
     global cur, y, page_no
     cur = doc.new_page(width=A4[0], height=A4[1]); page_no += 1; y = MT
+    for name, font in FONTS.items():
+        cur.insert_font(fontname=name, fontbuffer=font.buffer)
     if page_no > 80: raise RuntimeError("pagination runaway (>80 pages)")
 
 def put(text, size, font, after=5, leading=None, align=None, indent=0, color=(0, 0, 0)):
@@ -40,8 +51,8 @@ def put(text, size, font, after=5, leading=None, align=None, indent=0, color=(0,
     text = sane(text)
     R = lambda: fitz.Rect(ML + indent, y, ML + W, MT + H)
     def probe(t):
-        return cur.insert_textbox(R(), t + " ", fontname=font, fontsize=size, color=color,
-                                  lineheight=lead / size, align=align, render_mode=3)
+        return cur.new_shape().insert_textbox(R(), t + " ", fontname=font, fontsize=size,
+                                              lineheight=lead / size, align=align)
     def write(t):
         return cur.insert_textbox(R(), t + " ", fontname=font, fontsize=size, color=color,
                                   lineheight=lead / size, align=align)
@@ -97,7 +108,7 @@ def wrap_cell(text, width, size, font):
     words = text.split(); lines, cur_l = [], ""
     for w in words:
         t = (cur_l + " " + w).strip()
-        if not cur_l or fitz.get_text_length(t, fontname=font, fontsize=size) <= width:
+        if not cur_l or text_width(t, font, size) <= width:
             cur_l = t
         else:
             lines.append(cur_l); cur_l = w
@@ -114,13 +125,13 @@ def table_block(rows, caption=None):
     ncol = len(rows[0])
     rows = [(r + [""] * (ncol - len(r)))[:ncol] for r in rows]
     def word_w(cells, font):
-        return max((fitz.get_text_length(w, fontname=font, fontsize=size)
+        return max((text_width(w, font, size)
                     for t in cells for w in t.split()), default=0)
     nat, minw = [], []
     for c in range(ncol):
         col = [r[c] for r in rows]
-        nat.append(max(fitz.get_text_length(rows[0][c], fontname=BOLD, fontsize=size),
-                       max(fitz.get_text_length(t, fontname=BODY, fontsize=size) for t in col)) + 2 * padx)
+        nat.append(max(text_width(rows[0][c], BOLD, size),
+                       max(text_width(t, BODY, size) for t in col)) + 2 * padx)
         minw.append(max(word_w([rows[0][c]], BOLD), word_w(col, BODY)) + 2 * padx)
     if sum(nat) <= W:                      # expand to full text width
         widths = [n + (W - sum(nat)) * n / sum(nat) for n in nat]
@@ -147,7 +158,7 @@ def table_block(rows, caption=None):
         base0 = y + 3.0 + size * 0.75
         for c in range(ncol):
             for j, t in enumerate(ls[c]):
-                tw = fitz.get_text_length(t, fontname=font, fontsize=size)
+                tw = text_width(t, font, size)
                 x = xs[c] + (widths[c] - tw) / 2 if aligns[c] else xs[c] + padx
                 cur.insert_text((x, base0 + j * lead), t, fontname=font, fontsize=size)
         y += h
@@ -187,6 +198,10 @@ print("captions:", sorted(caps))
 new_page()
 title = clean([l for l in body_md.split("\n") if l.startswith("# ")][0][2:])
 put(title, 16, BOLD, after=10, leading=20, align=0)
+title_page = body_md.split("## Abstract", 1)[0].splitlines()
+for line in title_page[1:]:
+    if line.strip() and line != "---":
+        put(clean(line.removeprefix("* ")), 9, BODY, after=4, align=0)
 abs_m = re.search(r"## Abstract\n\n(.*?)\n\n\*\*Keywords", body_md, flags=re.S).group(1)
 kw_m = re.search(r"\*\*Keywords:\*\* (.*)", body_md).group(1)
 put("Abstract: " + clean(abs_m), 9, BODY, after=6, leading=12.2, indent=18)
@@ -271,10 +286,11 @@ for s in refs.split("\n"):
 # ---------------- footers ----------------
 total = len(doc)
 for i, pg in enumerate(doc):
-    pg.insert_text((ML, A4[1] - 30), "Agronomy 2026, 16, 0000", fontname=ITAL, fontsize=7.5, color=(0.35, 0.35, 0.35))
+    pg.insert_text((ML, A4[1] - 30), "Agronomy submission draft", fontname=ITAL, fontsize=7.5, color=(0.35, 0.35, 0.35))
     pg.insert_text((ML + W - 40, A4[1] - 30), f"{i+1} of {total}", fontname=ITAL, fontsize=7.5, color=(0.35, 0.35, 0.35))
     pg.draw_line((ML, A4[1] - 36), (ML + W, A4[1] - 36), color=(0.85, 0.85, 0.85), width=0.5)
 
+doc.subset_fonts()
 doc.save(OUT, deflate=True, garbage=3)
 print("saved:", OUT, "| pages:", total, "| image pages:", sum(1 for p in doc if p.get_images()),
       "| MB:", round(os.path.getsize(OUT) / 1e6, 1))

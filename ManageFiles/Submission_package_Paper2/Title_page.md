@@ -25,13 +25,13 @@ Yucheng Peng, pengyucheng@cau.edu.cn
 winter wheat; county yield; transfer validation; training-mean baseline; yield label source; level and pattern decomposition
 
 ## Word count
-Abstract: ~200 words; Main text: ~3,100 words
+Abstract: 189 words. Main text: 3,832 words, excluding table cells and back matter.
 
 ## Figures
-5 main figures (600 dpi PNG + vector PDF)
+Five main figures are supplied as PNG files. Figure 2b is an additional control figure.
 
 ## Tables
 5 tables (in text)
 
 ## Supplementary
-Table S1 (protocol self-assessment); S2–S4 (ledger packs)
+Table 5 in the manuscript identifies the supporting ledgers and the six-year analysis script.

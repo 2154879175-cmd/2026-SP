@@ -1,14 +1,17 @@
 # -*- coding: utf-8 -*-
-"""W33: Agronomy (MDPI) published-format PDF of Manuscript v5.0.
-Single column (MDPI house style), A4, Times serif justified body, figures
-embedded in the text at their first citation point, captions under figures,
-MDPI-style footer (journal | volume | page of N)."""
+"""Generate the single-column review PDF with figures embedded."""
+import argparse
 import re, os, glob
+from pathlib import Path
 import fitz
 
-ROOT = r"D:\2026-SP"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--mdpi", action="store_true", help="Refresh the legacy layout copy")
+args = parser.parse_args()
+ROOT = Path(__file__).resolve().parents[2]
 SRC = os.path.join(ROOT, "Paper", "Manuscript_v5.0_fulltext.md")
-OUT = os.path.join(ROOT, "Paper", "Manuscript_v5.0_MDPI_format.pdf")
+OUT = os.path.join(ROOT, "Paper", "Manuscript_v5.0_MDPI_format.pdf" if args.mdpi
+                   else "Manuscript_v5.0_pub_format_CEA.pdf")
 FIGDIR = os.path.join(ROOT, "Outputs", "figures", "main")
 
 A4 = (595, 842)
@@ -53,23 +56,24 @@ def put(text, size, font, after=5, leading=None, align=None, indent=0, right=0, 
     text = sane(text)
     while text:
         rect = fitz.Rect(ML + indent, y, ML + W - right, MT + H)
-        spare = cur.insert_textbox(rect, text, fontname=font, fontsize=size,
-                                   color=color, lineheight=lead/size, align=align)
+        shape = cur.new_shape()
+        spare = shape.insert_textbox(rect, text, fontname=font, fontsize=size,
+                                     color=color, lineheight=lead/size, align=align)
         if spare >= 0:
+            shape.commit()
             y = MT + H - spare - 3 + after
             return
         words = text.split(" ")
-        lo, hi, best = 8, len(words), None
+        lo, hi, best = 1, len(words), None
         while lo <= hi:
             mid = (lo + hi)//2
             t = " ".join(words[:mid])
-            if cur.insert_textbox(fitz.Rect(ML+indent, y, ML+W-right, MT+H), t+" ",
-                                  fontname=font, fontsize=size, color=color,
-                                  lineheight=lead/size, align=align) >= 0:
+            if cur.new_shape().insert_textbox(rect, t, fontname=font, fontsize=size,
+                    color=color, lineheight=lead/size, align=align) >= 0:
                 best = mid; lo = mid+1
             else:
                 hi = mid-1
-        if best is None or best < 6:
+        if best is None:
             new_page(); continue
         t = " ".join(words[:best])
         cur.insert_textbox(fitz.Rect(ML+indent, y, ML+W-right, MT+H), t+" ",
@@ -90,8 +94,8 @@ def figure_block(n, caption):
     if not g: return
     pm = fitz.Pixmap(g[0])
     aspect = pm.height / pm.width
-    iw = W
-    ih = min(W * aspect, H * 0.56)
+    iw = min(W, H * 0.56 / aspect)
+    ih = iw * aspect
     # estimate caption height ~ (len(caption)/95 lines * 10.6)
     cap_h = max(1, int(len(caption)/95)+1) * 10.6 + 14
     if y + ih + cap_h + 8 > MT + H:
@@ -116,10 +120,10 @@ new_page()
 title = clean([l for l in body_md.split("\n") if l.startswith("# ")][0][2:])
 put(title, 17, BOLD, after=10, leading=21, align=0)
 put("by", 9, ITAL, after=3, align=0)
-put("Yucheng Peng 1,*, [Co-author 2] 1, [Co-author 3] 1 and [Co-author 4] 1", 11, BODY, after=4, align=0)
+put("Yucheng Peng", 11, BODY, after=4, align=0)
 put("1 College of Agronomy / National Maize Improvement Center, China Agricultural University, Beijing 100193, China",
     8.5, ITAL, after=3, align=0)
-put("* Correspondence: [advisor email].", 8.5, BODY, after=8, align=0)
+put("Author list and correspondence pending confirmation.", 8.5, BODY, after=8, align=0)
 
 abs_m = re.search(r"## Abstract\n\n(.*?)\n\n\*\*Keywords", body_md, flags=re.S).group(1)
 kw_m = re.search(r"\*\*Keywords:\*\* (.*)", body_md).group(1)
@@ -177,10 +181,10 @@ def render_tail(block):
 
 render_tail(tail)
 
-# ---------------- MDPI-style footers (two-pass) ----------------
+# ---------------- Page footers (two-pass) ----------------
 total = len(doc)
 for i, pg in enumerate(doc):
-    pg.insert_text((ML, A4[1]-30), f"Agronomy 2026, 16, 0000", fontname=ITAL, fontsize=7.5, color=(0.35,0.35,0.35))
+    pg.insert_text((ML, A4[1]-30), "Manuscript v5.0.2 | Review copy", fontname=ITAL, fontsize=7.5, color=(0.35,0.35,0.35))
     pg.insert_text((ML+W - 40, A4[1]-30), f"{i+1} of {total}", fontname=ITAL, fontsize=7.5, color=(0.35,0.35,0.35))
     pg.draw_line((ML, A4[1]-36), (ML+W, A4[1]-36), color=(0.85,0.85,0.85), width=0.5)
 
