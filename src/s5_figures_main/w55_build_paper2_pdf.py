@@ -272,6 +272,17 @@ while i < len(back_lines):
     i += 1
 
 # ---------------- references ----------------
+def ref_entry(labeled):
+    """Hanging-indent reference: number at the margin, continuation lines indented."""
+    global cur, y
+    size, lead, hang = 9.3, 11.8, 16.0
+    lines = wrap_cell(labeled, W - hang, size, BODY)
+    for j, t in enumerate(lines):
+        if y + lead + 3 > MT + H: new_page()
+        cur.insert_text((ML if j == 0 else ML + hang, y + size), t, fontname=BODY, fontsize=size)
+        y += lead
+    y += 4
+
 refs = md[md.find("## References"):]
 for s in refs.split("\n"):
     s = s.rstrip()
@@ -281,7 +292,11 @@ for s in refs.split("\n"):
         cur.draw_line((ML, y), (ML + W, y), color=(0.8, 0.8, 0.8), width=0.7); y += 7
         put(clean(s[3:]), 11, BOLD, after=7, align=0, leading=13)
     else:
-        put(clean(s), 9.3, BODY, after=4, leading=11.8)
+        m = re.match(r"^(\d+)\.\s+(.*)$", s)
+        if m:
+            ref_entry(f"{m.group(1)}. {clean(m.group(2))}")
+        else:
+            put(clean(s), 9.3, BODY, after=4, leading=11.8)
 
 # ---------------- footers ----------------
 total = len(doc)
