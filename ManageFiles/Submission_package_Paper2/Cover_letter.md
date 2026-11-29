@@ -12,8 +12,8 @@ The manuscript shows why county yield transfer studies should report regional le
 
 Yours sincerely,
 
-Yucheng Peng
+[Corresponding author to be confirmed]
 
-College of Future Technology, China Agricultural University
+[Corresponding affiliation to be confirmed]
 
-pengyucheng@cau.edu.cn
+[Correspondence email to be confirmed]

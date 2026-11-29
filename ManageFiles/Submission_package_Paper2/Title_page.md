@@ -7,10 +7,14 @@ Level and Pattern in Transferred County Wheat Yield Models: Weather Features, Tr
 Yucheng Peng 1, Yangyi Liang 1, Xiaotong Shang 1 and Xihao Lin 1
 
 ## Affiliations
-1 College of Future Technology, China Agricultural University, Beijing 100193, China
+1 [Author affiliation to be confirmed]
 
 ## Correspondence
-Yucheng Peng, pengyucheng@cau.edu.cn
+Corresponding author: [to be confirmed]
+
+Corresponding affiliation: [to be confirmed]
+
+Correspondence email: [to be confirmed]
 
 ## Author Emails & ORCID
 

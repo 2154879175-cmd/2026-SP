@@ -1,6 +1,6 @@
 # Agronomy submission package audit
 
-Reviewed on 29 November 2026. The [submission PDF](Manuscript_Agronomy_format.pdf) and its [Markdown source](Manuscript_source.md) contain 16 references. Fifteen have verified DOIs. The NASA POWER API documentation is cited by its official URL. References are numbered by first appearance, following the [Agronomy author instructions](https://www.mdpi.com/journal/agronomy/instructions).
+Rechecked on 29 November 2026 after upstream commit 3c437e5. The [submission PDF](Manuscript_Agronomy_format.pdf) and its [Markdown source](Manuscript_source.md) contain 16 references. Fifteen have verified DOIs. The NASA POWER API documentation is cited by its official URL. References are numbered by first appearance, following the [Agronomy author instructions](https://www.mdpi.com/journal/agronomy/instructions).
 
 | Final number | Verification and correction | Source |
 |---|---|---|
@@ -28,3 +28,7 @@ The previous reference 12, attributed to Raudaschl et al., was removed after DOI
 The [file manifest](Data_manifest.csv) includes 53 files available from the [upstream data-v1 release](https://github.com/DearDragon233/2026-SP/releases/tag/data-v1). File sizes and published SHA-256 digests match the manifest. Seven listed files are tracked on the branch and match their recorded checksums. The location of the nitrogen raster is marked unverified. These entries cover the repository's source-data inventory. Table 5 in the manuscript identifies the evidence used for this paper.
 
 The original W37 pairwise and grid-level results are absent from the checked-in files. [Figure 5](Figures/Figure5_sixyear_matrix.png) preserves the plotted correlations, and the [W37 script](../../src/s2_model_validation/w37_sixyear_matrix.py) identifies the inputs needed to rerun the comparison. The manuscript labels the reported numbers as retrieval results. Funding, contributions and competing-interest declarations still require author confirmation.
+
+## Author details
+
+The corresponding author, corresponding affiliation and correspondence email remain placeholders for author confirmation. Author affiliations also remain to be confirmed. The title page retains the supplied individual author email addresses and ORCIDs.
